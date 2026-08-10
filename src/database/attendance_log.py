@@ -1,3 +1,5 @@
+from psycopg2.errors import UniqueViolation
+
 from src.database.db import (
     get_connection,
     release_connection
@@ -17,24 +19,28 @@ def mark_attendance(employee_id, similarity):
 
         cursor.execute(
             """
-            SELECT
-                id,
-                check_in,
-                check_out
+            SELECT id
             FROM attendance_logs
-            WHERE employee_id=%s
-            AND attendance_date=CURRENT_DATE
+            WHERE employee_id = %s
+            AND attendance_date = CURRENT_DATE
             """,
             (employee_id,)
         )
 
         row = cursor.fetchone()
 
-        # ---------------------------
-        # First Attendance (Check In)
-        # ---------------------------
+        # ==================================================
+        # Already present today
+        # ==================================================
 
-        if row is None:
+        if row is not None:
+            return "ALREADY_PRESENT"
+
+        # ==================================================
+        # First verification today
+        # ==================================================
+
+        try:
 
             cursor.execute(
                 """
@@ -65,37 +71,11 @@ def mark_attendance(employee_id, similarity):
 
             return "CHECK_IN"
 
-        # ---------------------------
-        # Check Out
-        # ---------------------------
+        except UniqueViolation:
 
-        elif row[2] is None:
+            connection.rollback()
 
-            cursor.execute(
-                """
-                UPDATE attendance_logs
-                SET
-                    check_out=NOW(),
-                    similarity=%s
-                WHERE id=%s
-                """,
-                (
-                    similarity,
-                    row[0]
-                )
-            )
-
-            connection.commit()
-
-            return "CHECK_OUT"
-
-        # ---------------------------
-        # Already Completed
-        # ---------------------------
-
-        else:
-
-            return "ALREADY_COMPLETED"
+            return "ALREADY_PRESENT"
 
     except Exception:
 
@@ -128,7 +108,7 @@ def get_attendance_history(employee_id):
                 similarity,
                 status
             FROM attendance_logs
-            WHERE employee_id=%s
+            WHERE employee_id = %s
             ORDER BY attendance_date DESC
             """,
             (employee_id,)
@@ -140,15 +120,15 @@ def get_attendance_history(employee_id):
 
         for row in rows:
 
-            history.append({
-
-                "attendance_date": row[0],
-                "check_in": row[1],
-                "check_out": row[2],
-                "similarity": row[3],
-                "status": row[4]
-
-            })
+            history.append(
+                {
+                    "attendance_date": row[0],
+                    "check_in": row[1],
+                    "check_out": row[2],
+                    "similarity": row[3],
+                    "status": row[4]
+                }
+            )
 
         return history
 
@@ -173,7 +153,8 @@ def get_today_present():
             """
             SELECT COUNT(*)
             FROM attendance_logs
-            WHERE attendance_date=CURRENT_DATE
+            WHERE attendance_date = CURRENT_DATE
+            AND status = 'Present'
             """
         )
 
@@ -207,12 +188,13 @@ def get_today_absent():
                 (
                     SELECT COUNT(*)
                     FROM attendance_logs
-                    WHERE attendance_date=CURRENT_DATE
+                    WHERE attendance_date = CURRENT_DATE
+                    AND status = 'Present'
                 )
             """
         )
 
-        return cursor.fetchone()[0]
+        return max(0, cursor.fetchone()[0])
 
     finally:
 

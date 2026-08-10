@@ -23,4 +23,5 @@ images/unknown/
 
 # Database files
 *.db
-*.sqlite3
+*.sqlite3s
+python-multipart
