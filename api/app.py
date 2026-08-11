@@ -161,6 +161,26 @@ def employees(
 
     return get_all_employees()
 
+# =====================================================
+# Export Attendance
+# =====================================================
+
+@app.get("/attendance/export")
+def export(
+    _: None = Depends(verify_api_key),
+):
+
+    file_path = export_attendance_excel()
+
+    return FileResponse(
+        path=file_path,
+        filename="Attendance_Report.xlsx",
+        media_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+    )
+
 
 # =====================================================
 # Attendance History
@@ -246,22 +266,3 @@ def delete(
     }
 
 
-# =====================================================
-# Export Attendance
-# =====================================================
-
-@app.get("/attendance/export")
-def export(
-    _: None = Depends(verify_api_key),
-):
-
-    file_path = export_attendance_excel()
-
-    return FileResponse(
-        path=file_path,
-        filename="Attendance_Report.xlsx",
-        media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "spreadsheetml.sheet"
-        ),
-    )

@@ -214,6 +214,11 @@ def verify_employee(employee_id: str, image_bytes: bytes):
             float(similarity),
             4
         )
+        print("=" * 50)
+        print(f"EMPLOYEE: {employee_id}")
+        print(f"FACE SIMILARITY: {similarity}")
+        print(f"THRESHOLD: {SIMILARITY_THRESHOLD}")
+        print("=" * 50)
 
         attendance_logger.info(
             f"Employee={employee_id} | "

@@ -1,3 +1,5 @@
+import os
+
 from openpyxl import Workbook
 from openpyxl.styles import Font
 
@@ -24,15 +26,21 @@ def export_attendance_excel():
                 similarity,
                 status
             FROM attendance_logs
-            ORDER BY attendance_date DESC
+            ORDER BY attendance_date DESC, check_in DESC
             """
         )
 
         rows = cursor.fetchall()
+        print("EXPORT ROW COUNT:", len(rows))
+        print("EXPORT ROWS:", rows)
 
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "Attendance Report"
+
+        # ==================================================
+        # Headers
+        # ==================================================
 
         headers = [
             "Employee ID",
@@ -43,25 +51,70 @@ def export_attendance_excel():
             "Status"
         ]
 
-        for col, header in enumerate(headers, start=1):
-            cell = sheet.cell(row=1, column=col)
+        for column, header in enumerate(headers, start=1):
+
+            cell = sheet.cell(
+                row=1,
+                column=column
+            )
+
             cell.value = header
             cell.font = Font(bold=True)
 
-        row_number = 2
+        # ==================================================
+        # Attendance Data
+        # ==================================================
 
-        for row in rows:
+        for row_number, row in enumerate(rows, start=2):
 
-            sheet.cell(row=row_number, column=1).value = row[0]
-            sheet.cell(row=row_number, column=2).value = row[1]
-            sheet.cell(row=row_number, column=3).value = row[2]
-            sheet.cell(row=row_number, column=4).value = row[3]
-            sheet.cell(row=row_number, column=5).value = row[4]
-            sheet.cell(row=row_number, column=6).value = row[5]
+            sheet.cell(
+                row=row_number,
+                column=1
+            ).value = row[0]
 
-            row_number += 1
+            sheet.cell(
+                row=row_number,
+                column=2
+            ).value = row[1]
 
-        file_path = "Attendance_Report.xlsx"
+            sheet.cell(
+                row=row_number,
+                column=3
+            ).value = row[2]
+
+            sheet.cell(
+                row=row_number,
+                column=4
+            ).value = row[3]
+
+            sheet.cell(
+                row=row_number,
+                column=5
+            ).value = row[4]
+
+            sheet.cell(
+                row=row_number,
+                column=6
+            ).value = row[5]
+
+        # ==================================================
+        # Column Width
+        # ==================================================
+
+        sheet.column_dimensions["A"].width = 18
+        sheet.column_dimensions["B"].width = 18
+        sheet.column_dimensions["C"].width = 25
+        sheet.column_dimensions["D"].width = 25
+        sheet.column_dimensions["E"].width = 15
+        sheet.column_dimensions["F"].width = 15
+
+        # ==================================================
+        # Save Excel
+        # ==================================================
+
+        file_path = os.path.abspath(
+            "Attendance_Report.xlsx"
+        )
 
         workbook.save(file_path)
 

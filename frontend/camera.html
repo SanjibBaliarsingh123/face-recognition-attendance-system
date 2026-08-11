@@ -1,9 +1,7 @@
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
 
     <meta
@@ -14,7 +12,6 @@
     <title>Face Attendance</title>
 
     <style>
-
         * {
             box-sizing: border-box;
         }
@@ -32,13 +29,9 @@
         }
 
         .container {
-
             width: 450px;
-
             background: white;
-
             padding: 30px;
-
             border-radius: 15px;
 
             box-shadow:
@@ -53,348 +46,303 @@
         }
 
         input {
-
             width: 100%;
-
             padding: 13px;
-
             font-size: 16px;
 
-            border:
-                1px solid #ccc;
-
+            border: 1px solid #ccc;
             border-radius: 8px;
 
             margin-bottom: 15px;
         }
 
         video {
-
             width: 100%;
-
             border-radius: 12px;
-
             background: black;
 
             margin-bottom: 15px;
         }
 
         button {
-
             width: 100%;
-
             padding: 13px;
 
             border: none;
-
             border-radius: 8px;
 
             font-size: 16px;
-
             cursor: pointer;
 
             margin-top: 8px;
         }
 
         #startCamera {
-
             background: #2563eb;
-
             color: white;
         }
 
         #verifyButton {
-
             background: #16a34a;
-
             color: white;
         }
 
         button:disabled {
-
             background: #aaa;
-
             cursor: not-allowed;
         }
 
         #status {
-
             margin-top: 20px;
 
             font-size: 16px;
-
             font-weight: bold;
 
             min-height: 25px;
         }
-
     </style>
-
 </head>
-
 
 <body>
 
+    <div class="container">
 
-<div class="container">
+        <h1>Face Attendance</h1>
 
-    <h1>Face Attendance</h1>
+        <input
+            type="text"
+            id="employeeId"
+            placeholder="Enter Employee ID"
+        >
 
+        <video
+            id="video"
+            autoplay
+            playsinline
+        ></video>
 
-    <!-- Employee ID -->
+        <button id="startCamera">
+            Start Camera
+        </button>
 
-    <input
-        type="text"
-        id="employeeId"
-        placeholder="Enter Employee ID"
-    >
+        <button
+            id="verifyButton"
+            disabled
+        >
+            Verify Attendance
+        </button>
 
+        <div id="status"></div>
 
-    <!-- Live Camera -->
-
-    <video
-        id="video"
-        autoplay
-        playsinline
-    ></video>
-
-
-    <!-- Start Camera -->
-
-    <button
-        id="startCamera"
-    >
-        Start Camera
-    </button>
-
-
-    <!-- Verify -->
-
-    <button
-        id="verifyButton"
-        disabled
-    >
-        Verify Attendance
-    </button>
+    </div>
 
 
-    <!-- Status -->
+    <script>
 
-    <div id="status"></div>
+        const video =
+            document.getElementById("video");
 
-</div>
+        const employeeIdInput =
+            document.getElementById("employeeId");
 
+        const startCameraButton =
+            document.getElementById("startCamera");
 
-<script>
+        const verifyButton =
+            document.getElementById("verifyButton");
 
-
-const video =
-    document.getElementById(
-        "video"
-    );
-
-
-const employeeIdInput =
-    document.getElementById(
-        "employeeId"
-    );
+        const statusElement =
+            document.getElementById("status");
 
 
-const startCameraButton =
-    document.getElementById(
-        "startCamera"
-    );
+        let stream = null;
+        let verifying = false;
 
 
-const verifyButton =
-    document.getElementById(
-        "verifyButton"
-    );
+        // IMPORTANT:
+        // This must match src/security/auth.py
+
+        const API_KEY = "solviontech123";
 
 
-const statusText =
-    document.getElementById(
-        "status"
-    );
+        // =====================================================
+        // START CAMERA
+        // =====================================================
+
+        startCameraButton.addEventListener(
+            "click",
+            async () => {
+
+                try {
+
+                    statusElement.textContent =
+                        "Starting camera...";
 
 
-let cameraStream = null;
+                    stream =
+                        await navigator.mediaDevices
+                        .getUserMedia({
 
-
-// =====================================================
-// START CAMERA
-// =====================================================
-
-startCameraButton.addEventListener(
-    "click",
-    async function () {
-
-        const employeeId =
-            employeeIdInput.value.trim();
-
-
-        if (!employeeId) {
-
-            statusText.innerText =
-                "Please enter Employee ID.";
-
-            return;
-        }
-
-
-        try {
-
-            statusText.innerText =
-                "Starting camera...";
-
-
-            cameraStream =
-                await navigator
-                    .mediaDevices
-                    .getUserMedia(
-                        {
                             video: {
                                 facingMode: "user",
-
                                 width: {
                                     ideal: 1280
                                 },
-
                                 height: {
                                     ideal: 720
                                 }
                             },
 
                             audio: false
-                        }
+                        });
+
+
+                    video.srcObject = stream;
+
+                    await video.play();
+
+
+                    verifyButton.disabled = false;
+
+                    startCameraButton.textContent =
+                        "Camera Running";
+
+
+                    statusElement.textContent =
+                        "✓ Camera ready. Look at the camera and click Verify Attendance.";
+
+                }
+
+                catch (error) {
+
+                    console.error(
+                        "Camera error:",
+                        error
+                    );
+
+                    statusElement.textContent =
+                        "✕ Unable to access camera.";
+
+                }
+
+            }
+        );
+
+
+        // =====================================================
+        // VERIFY ATTENDANCE
+        // =====================================================
+
+        verifyButton.addEventListener(
+            "click",
+            async () => {
+
+                if (verifying) {
+                    return;
+                }
+
+
+                const employeeId =
+                    employeeIdInput.value.trim();
+
+
+                if (!employeeId) {
+
+                    statusElement.textContent =
+                        "✕ Please enter Employee ID.";
+
+                    return;
+                }
+
+
+                if (!stream) {
+
+                    statusElement.textContent =
+                        "✕ Please start the camera first.";
+
+                    return;
+                }
+
+
+                if (
+                    video.readyState <
+                    HTMLMediaElement.HAVE_CURRENT_DATA
+                ) {
+
+                    statusElement.textContent =
+                        "✕ Camera is not ready yet.";
+
+                    return;
+                }
+
+
+                verifying = true;
+
+                verifyButton.disabled = true;
+
+
+                statusElement.textContent =
+                    "Verifying face...";
+
+
+                try {
+
+                    // ==========================================
+                    // Capture LIVE camera frame
+                    // ==========================================
+
+                    const canvas =
+                        document.createElement("canvas");
+
+
+                    canvas.width =
+                        video.videoWidth;
+
+                    canvas.height =
+                        video.videoHeight;
+
+
+                    const context =
+                        canvas.getContext("2d");
+
+
+                    context.drawImage(
+                        video,
+                        0,
+                        0,
+                        canvas.width,
+                        canvas.height
                     );
 
 
-            video.srcObject =
-                cameraStream;
+                    // ==========================================
+                    // Convert frame to JPEG
+                    // ==========================================
 
+                    const blob =
+                        await new Promise(resolve => {
 
-            verifyButton.disabled =
-                false;
+                            canvas.toBlob(
+                                resolve,
+                                "image/jpeg",
+                                0.90
+                            );
 
+                        });
 
-            statusText.innerText =
-                "Camera started. Look at the camera.";
-
-        }
-
-        catch (error) {
-
-            console.error(error);
-
-            statusText.innerText =
-                "Camera permission denied or unavailable.";
-
-        }
-
-    }
-);
-
-
-// =====================================================
-// VERIFY ATTENDANCE
-// =====================================================
-
-verifyButton.addEventListener(
-    "click",
-    async function () {
-
-        const employeeId =
-            employeeIdInput.value.trim();
-
-
-        if (!employeeId) {
-
-            statusText.innerText =
-                "Please enter Employee ID.";
-
-            return;
-        }
-
-
-        if (!cameraStream) {
-
-            statusText.innerText =
-                "Please start the camera.";
-
-            return;
-        }
-
-
-        try {
-
-            verifyButton.disabled =
-                true;
-
-
-            statusText.innerText =
-                "Verifying face...";
-
-
-            // =================================================
-            // Create Canvas
-            // =================================================
-
-            const canvas =
-                document.createElement(
-                    "canvas"
-                );
-
-
-            canvas.width =
-                video.videoWidth;
-
-
-            canvas.height =
-                video.videoHeight;
-
-
-            const context =
-                canvas.getContext(
-                    "2d"
-                );
-
-
-            // =================================================
-            // Capture LIVE camera frame
-            // =================================================
-
-            context.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-
-            // =================================================
-            // Convert frame to JPEG
-            // =================================================
-
-            canvas.toBlob(
-                async function (blob) {
 
                     if (!blob) {
 
-                        statusText.innerText =
-                            "Unable to capture camera.";
+                        throw new Error(
+                            "Unable to capture camera frame"
+                        );
 
-                        verifyButton.disabled =
-                            false;
-
-                        return;
                     }
 
 
-                    // =================================================
-                    // Form Data
-                    // =================================================
+                    // ==========================================
+                    // Create FormData
+                    // ==========================================
 
                     const formData =
                         new FormData();
@@ -409,23 +357,24 @@ verifyButton.addEventListener(
                     formData.append(
                         "image",
                         blob,
-                        "live_camera.jpg"
+                        "camera_capture.jpg"
                     );
 
 
-                    // =================================================
-                    // Send camera image to API
-                    // =================================================
+                    // ==========================================
+                    // Send to FastAPI
+                    // ==========================================
 
                     const response =
                         await fetch(
                             "/verify",
                             {
+
                                 method: "POST",
 
                                 headers: {
                                     "x-api-key":
-                                        "company-secret-key"
+                                        API_KEY
                                 },
 
                                 body: formData
@@ -433,70 +382,142 @@ verifyButton.addEventListener(
                         );
 
 
-                    const result =
+                    console.log(
+                        "HTTP STATUS:",
+                        response.status
+                    );
+
+
+                    const data =
                         await response.json();
 
 
                     console.log(
-                        "Verification result:",
-                        result
+                        "API RESPONSE:",
+                        data
                     );
 
 
-                    // =================================================
-                    // Success
-                    // =================================================
+                    // ==========================================
+                    // Handle unauthorized
+                    // ==========================================
 
-                    if (result.success) {
+                    if (response.status === 401) {
 
-                        statusText.innerText =
-                            "✓ " +
-                            result.message;
+                        statusElement.textContent =
+                            "✕ Unauthorized: Invalid API key.";
 
+                        return;
                     }
 
-                    // =================================================
-                    // Failed
-                    // =================================================
+
+                    // ==========================================
+                    // Handle other errors
+                    // ==========================================
+
+                    if (!response.ok) {
+
+                        statusElement.textContent =
+                            "✕ " +
+                            (
+                                data.detail ||
+                                data.message ||
+                                "Verification failed"
+                            );
+
+                        return;
+                    }
+
+
+                    // ==========================================
+                    // SUCCESS
+                    // ==========================================
+
+                    if (data.success) {
+
+                        statusElement.textContent =
+                            "✓ " +
+                            (
+                                data.message ||
+                                "Attendance Marked Successfully"
+                            );
+
+                        console.log(
+                            "Employee:",
+                            data.employee_id
+                        );
+
+                        console.log(
+                            "Similarity:",
+                            data.similarity
+                        );
+
+                        console.log(
+                            "Attendance:",
+                            data.attendance
+                        );
+
+                    }
 
                     else {
 
-                        statusText.innerText =
-                            "✗ " +
-                            result.message;
+                        statusElement.textContent =
+                            "✕ " +
+                            (
+                                data.message ||
+                                "Face verification failed"
+                            );
 
                     }
 
+                }
 
-                    verifyButton.disabled =
-                        false;
+                catch (error) {
 
-                },
+                    console.error(
+                        "Verification error:",
+                        error
+                    );
 
-                "image/jpeg",
+                    statusElement.textContent =
+                        "✕ Unable to connect to attendance server.";
 
-                0.90
-            );
+                }
 
-        }
+                finally {
 
-        catch (error) {
+                    verifying = false;
 
-            console.error(error);
+                    verifyButton.disabled = false;
 
-            statusText.innerText =
-                "Verification failed.";
+                }
 
-            verifyButton.disabled =
-                false;
-
-        }
-
-    }
-);
+            }
+        );
 
 
-</script>
+        // =====================================================
+        // STOP CAMERA
+        // =====================================================
+
+        window.addEventListener(
+            "beforeunload",
+            () => {
+
+                if (stream) {
+
+                    stream
+                        .getTracks()
+                        .forEach(
+                            track => track.stop()
+                        );
+
+                }
+
+            }
+        );
+
+    </script>
 
 </body>
 

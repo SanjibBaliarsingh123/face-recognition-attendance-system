@@ -1,6 +1,6 @@
 from fastapi import Header, HTTPException
 
-API_KEY = "company-secret-key"
+API_KEY = "solviontech123"
 
 
 def verify_api_key(x_api_key: str = Header(...)):
