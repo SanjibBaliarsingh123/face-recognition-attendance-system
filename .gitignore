@@ -25,3 +25,4 @@ images/unknown/
 *.db
 *.sqlite3s
 python-multipart
+Attendance_Report.xlsx
